@@ -281,7 +281,7 @@ type RayJobSpec struct {
 }
 
 // RayJobStatus defines the observed state of RayJob
-type RayJobStatus struct {
+type RayJobStatus struct { //nolint:govet // keep upstream field order; fieldalignment is not enforced upstream from 1.7
 	// INSERT ADDITIONAL STATUS FIELD - define observed state of cluster
 	// Important: Run "make" to regenerate code after modifying this file
 	// RayJobStatusInfo contains information about the Ray job retrieved from the Ray dashboard.
@@ -343,7 +343,7 @@ type RayJobStatus struct {
 // +kubebuilder:printcolumn:name="age",type="date",JSONPath=".metadata.creationTimestamp",priority=0
 // +genclient
 // RayJob is the Schema for the rayjobs API
-type RayJob struct {
+type RayJob struct { //nolint:govet // keep upstream field order; fieldalignment is not enforced upstream from 1.7
 	metav1.TypeMeta   `json:",inline"`
 	metav1.ObjectMeta `json:"metadata,omitempty"`
 
