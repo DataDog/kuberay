@@ -4038,6 +4038,31 @@ var _ = Context("RayJob with different submission modes", func() {
 				assertJobStatusCheckFailureStartTimePersisted(ctx, rayJob, namespace)
 			})
 
+			It("Clears an expired JobStatusCheckFailureStartTime instead of failing when the dashboard is healthy", func() {
+				// Simulates recovery after operator downtime: a timer from one transient error is
+				// older than the timeout, but the job is healthy. The dashboard must be probed before
+				// the timer is treated as expired.
+				os.Setenv(utils.RAYJOB_STATUS_CHECK_TIMEOUT_SECONDS, "900")
+				defer os.Unsetenv(utils.RAYJOB_STATUS_CHECK_TIMEOUT_SECONDS)
+
+				Expect(k8sClient.Get(ctx, client.ObjectKey{Name: rayJob.Name, Namespace: namespace}, rayJob)).Should(Succeed())
+				staleTime := metav1.NewTime(time.Now().Add(-16 * time.Minute))
+				rayJob.Status.JobStatusCheckFailureStartTime = &staleTime
+				rayJob.Status.JobStatus = rayv1.JobStatusRunning
+				Expect(k8sClient.Status().Update(ctx, rayJob)).Should(Succeed())
+
+				Eventually(func() (*metav1.Time, error) {
+					if err := k8sClient.Get(ctx, client.ObjectKey{Name: rayJob.Name, Namespace: namespace}, rayJob); err != nil {
+						return nil, err
+					}
+					return rayJob.Status.JobStatusCheckFailureStartTime, nil
+				}, time.Second*10, time.Millisecond*500).Should(BeNil())
+
+				Consistently(
+					getRayJobDeploymentStatus(ctx, rayJob),
+					time.Second*3, time.Millisecond*500).Should(Equal(rayv1.JobDeploymentStatusRunning))
+			})
+
 			It("Transitions to Failed when job status checks exceed timeout", func() {
 				assertJobStatusCheckTimeoutExceeded(ctx, rayJob, namespace)
 			})

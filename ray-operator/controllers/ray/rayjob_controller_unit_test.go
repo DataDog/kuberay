@@ -757,6 +757,29 @@ func TestCheckJobStatusCheckTimeoutAndUpdateStatusIfNeeded(t *testing.T) {
 	assert.Contains(t, rayJob.Status.Message, "exceeded timeout of 1s")
 }
 
+func TestHandleJobStatusCheckFailure(t *testing.T) {
+	ctx := context.Background()
+	testErr := errors.New("connection refused")
+	t.Setenv(utils.RAYJOB_STATUS_CHECK_TIMEOUT_SECONDS, "900")
+
+	// First failure starts the timer and does not fail the job.
+	rayJob := &rayv1.RayJob{Status: rayv1.RayJobStatus{JobId: "test-job", JobDeploymentStatus: rayv1.JobDeploymentStatusRunning}}
+	assert.True(t, handleJobStatusCheckFailure(ctx, rayJob, testErr))
+	require.NotNil(t, rayJob.Status.JobStatusCheckFailureStartTime)
+	assert.Equal(t, rayv1.JobDeploymentStatusRunning, rayJob.Status.JobDeploymentStatus)
+
+	// Failure within the timeout keeps the timer and does not fail the job.
+	rayJob.Status.JobStatusCheckFailureStartTime = &metav1.Time{Time: time.Now().Add(-14 * time.Minute)}
+	assert.False(t, handleJobStatusCheckFailure(ctx, rayJob, testErr))
+	assert.Equal(t, rayv1.JobDeploymentStatusRunning, rayJob.Status.JobDeploymentStatus)
+
+	// Failure past the timeout fails the job.
+	rayJob.Status.JobStatusCheckFailureStartTime = &metav1.Time{Time: time.Now().Add(-16 * time.Minute)}
+	assert.True(t, handleJobStatusCheckFailure(ctx, rayJob, testErr))
+	assert.Equal(t, rayv1.JobDeploymentStatusFailed, rayJob.Status.JobDeploymentStatus)
+	assert.Equal(t, rayv1.JobStatusCheckTimeoutExceeded, rayJob.Status.Reason)
+}
+
 // TestReconcileHTTPModeJobNotFound covers the two meanings of a GetJobInfo 404 in HTTPMode
 // (https://github.com/ray-project/kuberay/issues/4824). If the job was never observed on the
 // cluster, the 404 simply means the job has not been submitted yet, so the initial submission

@@ -251,10 +251,6 @@ func (r *RayJobReconciler) Reconcile(ctx context.Context, request ctrl.Request) 
 			break
 		}
 
-		if shouldUpdate := checkJobStatusCheckTimeoutAndUpdateStatusIfNeeded(ctx, rayJobInstance); shouldUpdate {
-			break
-		}
-
 		var rayClusterInstance *rayv1.RayCluster
 		// TODO (kevin85421): Maybe we only need to `get` the RayCluster because the RayCluster should have been created
 		// before transitioning the status from `Initializing` to `Running`.
@@ -311,7 +307,7 @@ func (r *RayJobReconciler) Reconcile(ctx context.Context, request ctrl.Request) 
 			}
 
 			logger.Error(err, "Failed to get job info", "JobId", rayJobInstance.Status.JobId)
-			if recordJobStatusCheckFailure(ctx, rayJobInstance, err) {
+			if handleJobStatusCheckFailure(ctx, rayJobInstance, err) {
 				break
 			}
 			return ctrl.Result{RequeueAfter: RayJobDefaultRequeueDuration}, nil
@@ -1216,10 +1212,26 @@ func reconcileHTTPModeJobNotFound(
 
 	if _, submitErr := rayDashboardClient.SubmitJob(ctx, rayJob); submitErr != nil {
 		logger.Error(submitErr, "Failed to submit the Ray job", "JobId", rayJob.Status.JobId)
-		return recordJobStatusCheckFailure(ctx, rayJob, submitErr)
+		return handleJobStatusCheckFailure(ctx, rayJob, submitErr)
 	}
 
 	return clearJobStatusCheckFailureTimer(rayJob)
+}
+
+// handleJobStatusCheckFailure is called right after a job status check (GetJobInfo, or SubmitJob
+// in HTTPMode) has failed. It starts the failure timer on the first failure and transitions the
+// RayJob to Failed once the timer is older than RAYJOB_STATUS_CHECK_TIMEOUT_SECONDS.
+//
+// Expiry is only evaluated after a fresh failed check, never before probing the dashboard. A timer
+// left over from a transient error can outlive a gap in reconciliation (e.g. operator downtime);
+// checking it first would fail a healthy job without asking the dashboard. Evaluated here, the
+// next successful check clears the stale timer instead.
+// Returns whether status should be persisted.
+func handleJobStatusCheckFailure(ctx context.Context, rayJob *rayv1.RayJob, err error) bool {
+	if recordJobStatusCheckFailure(ctx, rayJob, err) {
+		return true
+	}
+	return checkJobStatusCheckTimeoutAndUpdateStatusIfNeeded(ctx, rayJob)
 }
 
 // Records the first job status check failure timestamp.
