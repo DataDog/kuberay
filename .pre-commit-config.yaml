@@ -68,7 +68,9 @@ repos:
       - id: eslint
         name: ESLint TypeScript/JavaScript check
         entry: ./scripts/dashboard-lint.sh
-        language: node
+        # system, not node: the script runs the dashboard's own yarn setup. pre-commit 4.x
+        # rejects `language: node` local hooks that have no package.json.
+        language: system
         require_serial: true
         pass_filenames: true
         files: .*\.(js|jsx|ts|tsx|cjs|mjs)$

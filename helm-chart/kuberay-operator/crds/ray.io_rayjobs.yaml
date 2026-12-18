@@ -575,6 +575,9 @@ spec:
                     type: object
                   headGroupSpec:
                     properties:
+                      dashboardTlsServerName:
+                        pattern: ^[a-z0-9]([-a-z0-9]*[a-z0-9])?$
+                        type: string
                       enableIngress:
                         type: boolean
                       headService:
@@ -12323,6 +12326,9 @@ spec:
               jobId:
                 type: string
               jobStatus:
+                type: string
+              jobStatusCheckFailureStartTime:
+                format: date-time
                 type: string
               message:
                 type: string
