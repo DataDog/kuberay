@@ -912,9 +912,9 @@ func TestValidateRayClusterSpecRayVersionForAuth(t *testing.T) {
 
 func TestValidateRayJobStatus(t *testing.T) {
 	tests := []struct {
+		jobStatus   rayv1.RayJobStatus
 		name        string
 		jobSpec     rayv1.RayJobSpec
-		jobStatus   rayv1.RayJobStatus
 		expectError bool
 	}{
 		{

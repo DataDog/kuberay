@@ -102,7 +102,7 @@ func GetClusterDomainName() string {
 // and the URL it dials will disagree.
 //
 // If domainSuffix is empty it falls back to the plain HTTP URL built from fallbackURL
-// (backwards-compatible default behaviour).
+// (backwards-compatible default behavior).
 func BuildDashboardURL(headSvcName, namespace, domainSuffix, port, fallbackURL string, useTLS bool) string {
 	if domainSuffix == "" {
 		return "http://" + fallbackURL
@@ -1020,7 +1020,7 @@ func newDashboardHTTPClient(serverName string) (*http.Client, error) {
 		return nil, fmt.Errorf("%s and %s must both be set for mTLS", KUBERAY_DASHBOARD_TLS_CLIENT_CERT, KUBERAY_DASHBOARD_TLS_CLIENT_KEY)
 	}
 
-	tlsCfg := &tls.Config{}
+	tlsCfg := &tls.Config{MinVersion: tls.VersionTLS12}
 	if serverName != "" {
 		tlsCfg.ServerName = serverName
 	}

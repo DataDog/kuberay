@@ -1810,8 +1810,8 @@ func TestBuildDashboardURL(t *testing.T) {
 		domainSuffix string
 		port         string
 		fallbackURL  string
-		useTLS       bool
 		want         string
+		useTLS       bool
 	}{
 		{
 			name:         "no domain suffix — uses HTTP fallback URL (backwards compatible)",
@@ -1909,11 +1909,11 @@ func TestNewDashboardHTTPClient(t *testing.T) {
 	caFile := writeTempPEM(t, caCertPEM)
 
 	tests := []struct {
-		name       string
 		envVars    map[string]string
+		name       string
 		serverName string
-		wantTLS    bool
 		wantErr    string
+		wantTLS    bool
 	}{
 		{
 			name:    "no env vars, no server name — returns plain HTTP client",
@@ -1983,7 +1983,7 @@ func TestNewDashboardHTTPClient(t *testing.T) {
 			client, err := newDashboardHTTPClient(tt.serverName)
 
 			if tt.wantErr != "" {
-				assert.Error(t, err)
+				require.Error(t, err)
 				assert.Contains(t, err.Error(), tt.wantErr)
 				assert.Nil(t, client)
 				return

@@ -219,7 +219,7 @@ const (
 	// KUBERAY_DASHBOARD_DOMAIN_SUFFIX – domain suffix appended when constructing HTTPS dashboard URLs.
 	//   When set, the operator builds: https://<head-svc>.<namespace>.<suffix>[:<port>]
 	//   The suffix must include any Kubernetes subdomain prefix, e.g. "svc.cluster.local".
-	//   When unset, the operator falls back to the original plain-HTTP behaviour.
+	//   When unset, the operator falls back to the original plain-HTTP behavior.
 	// KUBERAY_DASHBOARD_PORT – port appended to the dashboard URL when KUBERAY_DASHBOARD_DOMAIN_SUFFIX is set.
 	//   When unset, no port is appended.
 	//
